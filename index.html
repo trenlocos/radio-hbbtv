@@ -2,40 +2,158 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>ARRIBES FM</title>
-
+  <title>Radio HbbTV</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
+      width: 1280px;
+      height: 720px;
       overflow: hidden;
-      background: #0b0f19;
+      background: radial-gradient(circle at 25% 20%, #2a75a8 0%, #123659 60%, #0b223a 100%);
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
     }
-
-    body {
+    .top-logo {
+      position: absolute;
+      top: 44px;
+      left: 64px;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .main {
+      position: absolute;
+      top: 205px;
+      left: 140px;
+      right: 120px;
+      display: flex;
+      align-items: center;
+      gap: 48px;
+    }
+    .card-wrap .label {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      opacity: 0.9;
+    }
+    .cover {
+      width: 220px;
+      height: 220px;
+      background: #070b14;
+      border: 2px solid rgba(255, 255, 255, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 32px;
+      font-weight: 700;
+      text-align: center;
+      padding: 16px;
     }
-
-    img {
+    .meta .station {
+      font-size: 46px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .meta .slot {
+      font-size: 22px;
+      opacity: 0.85;
+    }
+    .qr-box {
+      position: absolute;
+      right: 120px;
+      bottom: 110px;
+      text-align: center;
+    }
+    .qr-box img {
+      width: 140px;
+      height: 140px;
+      background: #ffffff;
+      padding: 8px;
       display: block;
-      width: 60%;
-      height: 60%;
-      object-fit: contain;
+      margin: 0 auto 12px;
+    }
+    .qr-box .caption {
+      font-size: 20px;
+      font-weight: 600;
     }
   </style>
 </head>
-
 <body>
-  <img src="logo-radio.png" alt="ARRIBES FM">
+  <div id="appmgr" style="position:absolute;width:0;height:0;visibility:hidden;"></div>
+
+  <div class="top-logo" id="top-logo">MI RADIO</div>
+
+  <div class="main">
+    <div class="card-wrap">
+      <div class="label">Ahora en antena</div>
+      <div class="cover" id="cover-text">TU LOGO</div>
+    </div>
+    <div class="meta">
+      <div class="station" id="station-name">Nombre de la emisora</div>
+      <div class="slot" id="slot-info">Cargando programación...</div>
+    </div>
+  </div>
+
+  <div class="qr-box">
+    <img id="qr-img" src="./qr-app.png" alt="QR Descarga la app">
+    <div class="caption">Descarga la app</div>
+  </div>
+
+  <script>
+    (function () {
+      var DATA_URL = "./now-playing.json";
+
+      function initHbbTV() {
+        try {
+          var mgr = document.getElementById("appmgr");
+          if (mgr && mgr.getOwnerApplication) {
+            var app = mgr.getOwnerApplication(document);
+            if (app && app.show) {
+              app.show();
+            }
+          }
+        } catch (e) {}
+      }
+
+      function renderData(data) {
+        if (!data) return;
+        if (data.shortLogo) document.getElementById("top-logo").textContent = data.shortLogo;
+        if (data.coverLabel) document.getElementById("cover-text").textContent = data.coverLabel;
+        if (data.program) document.getElementById("station-name").textContent = data.program;
+        if (data.date || data.schedule) {
+          document.getElementById("slot-info").textContent =
+            (data.date || "") + (data.date && data.schedule ? "  |  " : "") + (data.schedule || "");
+        }
+        if (data.qrUrl) document.getElementById("qr-img").src = data.qrUrl;
+      }
+
+      function pollMetadata() {
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", DATA_URL + "?t=" + Date.now(), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+              renderData(JSON.parse(xhr.responseText));
+            } catch (e) {}
+          }
+        };
+        xhr.send();
+      }
+
+      window.onload = function () {
+        try {
+          var mgr = document.getElementById("appmgr");
+          if (mgr) {
+            mgr.innerHTML = '<object id="oipfAppMgr" type="application/oipfApplicationManager" style="width:0;height:0;"></object>';
+          }
+        } catch (e) {}
+        initHbbTV();
+        pollMetadata();
+        setInterval(pollMetadata, 10000);
+      };
+    })();
+  </script>
 </body>
 </html>
